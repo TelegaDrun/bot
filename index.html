@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#00d4aa">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a0a14'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='18' font-weight='bold' fill='%2300d4aa'%3EK%3C/text%3E%3C/svg%3E">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<title>Bear668922 - Minecraft Bot</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0a0a14;--surface:rgba(20,24,44,.65);--surface2:rgba(20,24,44,.8);--border:rgba(255,255,255,.06);--accent:#00d4aa;--accent2:#ff6b6b;--accent3:#3a7bd5;--text:#e0e0f0;--text2:rgba(255,255,255,.3);--radius:14px}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100dvh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+.bg{position:fixed;inset:0;z-index:0;background:radial-gradient(ellipse at 30% 40%,#0d1b2a 0%,#0a0a14 70%)}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-20px)}}
+@keyframes pulse{0%,100%{opacity:.6}50%{opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.app{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:12px 12px 24px}
+.topbar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:10px}
+.topbar .title{font-size:17px;font-weight:800;color:var(--accent);letter-spacing:-.3px;flex:1}
+.topbar .title small{font-size:10px;font-weight:400;color:var(--text2);display:block;margin-top:-1px}
+.topbar .stats{display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;transition:all .3s}
+.dot.on{background:var(--accent);box-shadow:0 0 10px rgba(0,212,170,.5)}
+.dot.off{background:#444}
+.dot.farming{background:#ff6b6b;box-shadow:0 0 12px rgba(255,107,107,.5);animation:pulse 1s ease-in-out infinite}
+.bar-wrap{display:flex;gap:6px}
+.bar{width:80px;height:9px;border-radius:5px;overflow:hidden;background:rgba(255,255,255,.06);position:relative;flex-shrink:0}
+.bar-fill{height:100%;border-radius:5px;transition:width .6s cubic-bezier(.4,0,.2,1)}.bar-fill.hp{background:linear-gradient(90deg,#40b880,#60d0a0)}.bar-fill.food{background:linear-gradient(90deg,#d0a030,#e8b840)}
+.bar-fill.hp.low{background:linear-gradient(90deg,#d04040,#e06060)}.bar-fill.hp.mid{background:linear-gradient(90deg,#d0a030,#e8b840)}
+.bar-label{font-size:8px;font-weight:700;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.85);letter-spacing:.3px}
+.hero{text-align:center;padding:10px 0 8px}
+.hero h1{font-size:24px;font-weight:800;background:linear-gradient(135deg,#00d4aa,#40b8d0);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{font-size:11px;color:var(--text2);margin-top:2px}
+.row{display:flex;gap:10px;margin-bottom:10px}
+.col{flex:1;min-width:0}
+.card{background:var(--surface);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--border);border-radius:var(--radius);padding:14px;position:relative;overflow:hidden;transition:border-color .3s}
+.card:focus-within{border-color:rgba(0,212,170,.2)}
+.card-title{font-size:10px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.card-title::before{content:'';width:3px;height:12px;background:var(--accent);border-radius:2px;display:inline-block}
+.card-title.danger::before{background:var(--accent2)}
+.card-title.warning::before{background:#d0a030}
+.s-grid{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;font-size:13px;line-height:1.7}
+.s-l{color:var(--text2)}.s-v{font-weight:600;color:var(--text)}
+.s-v.creative{color:#e8b030}.s-v.busy{color:#e06060}.s-v.farming{color:#ff6b6b}
+.inv{margin:0 -2px;max-height:150px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.08) transparent}
+.inv::-webkit-scrollbar{width:3px}.inv::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:2px}
+.inv-i{display:flex;justify-content:space-between;align-items:center;padding:4px 8px;border-radius:8px;font-size:12px;line-height:1.3}
+.inv-i:nth-child(odd){background:rgba(255,255,255,.025)}
+.inv-i .name{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%}
+.inv-i .count{color:var(--text2);font-weight:600;flex-shrink:0}
+.inv-empty{color:var(--text2);font-size:13px;text-align:center;padding:20px 0}
+.btns{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.btn{-webkit-appearance:none;appearance:none;padding:8px 12px;border:none;border-radius:10px;font-size:11px;font-weight:700;cursor:pointer;transition:all .15s;font-family:inherit;color:#fff;white-space:nowrap;min-height:34px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.btn:active{transform:translateY(0);filter:brightness(.9)}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.1);box-shadow:0 4px 15px rgba(0,0,0,.3)}
+.btn-primary{background:linear-gradient(135deg,#00d4aa,#00a880)}
+.btn-danger{background:linear-gradient(135deg,#d04040,#b03030)}
+.btn-success{background:linear-gradient(135deg,#28a070,#1e8a60)}
+.btn-info{background:linear-gradient(135deg,#3a7bd5,#2a5ca0)}
+.btn-warning{background:linear-gradient(135deg,#d09030,#b07820)}
+.btn-purple{background:linear-gradient(135deg,#6a4a9a,#553880)}
+.btn-dark{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.06)}
+.btn-dark:hover{background:rgba(255,255,255,.12)}
+.btn-farm{background:linear-gradient(135deg,#c03070,#901050);border:1px solid rgba(255,100,150,.3)}
+.btn-grief{background:linear-gradient(135deg,#400000,#200000);border:1px solid rgba(255,0,0,.4)}
+.btn-sm{padding:6px 10px;font-size:10px;min-height:28px}
+.inp-row{display:flex;gap:8px;margin-bottom:8px}
+.inp-row input{flex:1;min-width:0;padding:10px 12px;border:1px solid rgba(255,255,255,.07);border-radius:10px;background:rgba(255,255,255,.035);color:var(--text);font-size:14px;font-family:inherit;outline:none;transition:border-color .25s;-webkit-appearance:none}
+.inp-row input:focus{border-color:rgba(0,212,170,.5)}
+.inp-row input::placeholder{color:rgba(255,255,255,.2)}
+.btn-send{-webkit-appearance:none;appearance:none;padding:10px 18px;border:none;border-radius:10px;background:linear-gradient(135deg,#00d4aa,#00a880);color:#fff;font-weight:700;font-size:12px;cursor:pointer;transition:all .15s;font-family:inherit;white-space:nowrap;touch-action:manipulation;flex-shrink:0}
+.btn-send:hover{filter:brightness(1.15);transform:translateY(-1px);box-shadow:0 4px 20px rgba(0,212,170,.3)}
+.log-box{height:100px;overflow-y:auto;font-size:11px;line-height:1.5;font-family:'Consolas',monospace;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.08) transparent}
+.log-box::-webkit-scrollbar{width:3px}.log-box::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:2px}
+.log-l{color:rgba(255,255,255,.3);padding:2px 6px;border-radius:4px;word-break:break-all}
+.log-l:nth-child(odd){background:rgba(255,255,255,.015)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(100px);background:rgba(20,24,44,.9);backdrop-filter:blur(20px);border:1px solid var(--border);border-radius:12px;padding:10px 18px;font-size:13px;color:var(--text);z-index:100;opacity:0;transition:all .4s cubic-bezier(.4,0,.2,1);pointer-events:none;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.ip-bar{display:flex;gap:8px;margin-bottom:8px;padding:6px 12px;background:var(--surface);border:1px solid var(--border);border-radius:10px;align-items:center;font-size:11px;color:var(--text2);overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.ip-bar::-webkit-scrollbar{display:none}
+.ip-bar .ip{font-family:Consolas,monospace;color:var(--accent);font-weight:600}
+.ip-bar .hint{flex-shrink:0;padding:3px 8px;background:rgba(0,212,170,.1);border-radius:6px;color:var(--accent);font-weight:600;font-size:10px}
+.farm-status{padding:5px 10px;border-radius:8px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.farm-status.idle{background:rgba(255,255,255,.05);color:var(--text2)}
+.farm-status.active{background:rgba(255,107,107,.15);color:#ff6b6b}
+.farm-status .spinner{width:10px;height:10px;border:2px solid rgba(255,107,107,.3);border-top-color:#ff6b6b;border-radius:50%;animation:spin .8s linear infinite}
+#camCanvas{width:100%;height:280px;border-radius:10px 10px 0 0;display:block;background:#1a1a2e}
+.cam-wrap{position:relative;overflow:hidden;border-radius:10px;background:#1a1a2e}
+.cam-controls{position:absolute;bottom:0;left:0;right:0;height:100px;pointer-events:none;z-index:2}
+.cam-controls>*{pointer-events:auto}
+.dpad{position:absolute;bottom:6px;left:6px;width:90px;height:90px}
+.dpad-btn{position:absolute;width:28px;height:28px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.4);backdrop-filter:blur(4px);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;transition:background .1s}
+.dpad-btn:active,.dpad-btn.pressed{background:rgba(0,212,170,.4);border-color:var(--accent)}
+.dpad-up{top:0;left:50%;transform:translateX(-50%)}.dpad-down{bottom:0;left:50%;transform:translateX(-50%)}
+.dpad-left{top:50%;left:0;transform:translateY(-50%)}.dpad-right{top:50%;right:0;transform:translateY(-50%)}
+.act-btns{position:absolute;bottom:6px;right:6px;display:flex;gap:6px;flex-direction:column}
+.act-btn{width:40px;height:40px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.4);backdrop-filter:blur(4px);color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;transition:background .1s}
+.act-btn:active,.act-btn.pressed{background:rgba(255,107,107,.4);border-color:var(--accent2)}
+.act-btn.jump-btn:active,.act-btn.jump-btn.pressed{background:rgba(0,212,170,.4);border-color:var(--accent)}
+.ctrl-hint{position:absolute;top:6px;left:6px;font-size:9px;color:rgba(255,255,255,.25);font-weight:600;pointer-events:none}
+@media(max-width:640px){
+  .app{padding:8px};.row{flex-direction:column}
+  .btn{font-size:10px;padding:7px 10px;min-height:32px;flex:1 1 auto}
+  #camCanvas{height:200px}
+  .dpad{width:75px;height:75px}
+  .dpad-btn{width:24px;height:24px;font-size:10px}
+  .act-btn{width:34px;height:34px;font-size:9px}
+  .cam-controls{height:85px}
+}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="app" id="app">
+  <div class="topbar">
+    <div class="title">Bear668922<small>Minecraft Bot</small></div>
+    <div class="stats">
+      <span class="dot" id="dot"></span>
+      <div class="bar-wrap">
+        <div class="bar"><div class="bar-fill hp" id="hpFill"></div><div class="bar-label" id="hpLabel">--/--</div></div>
+        <div class="bar"><div class="bar-fill food" id="foodFill"></div><div class="bar-label" id="foodLabel">--/--</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero">
+    <h1>Bear668922</h1>
+    <p>Minecraft Bot — камера от лица бота</p>
+  </div>
+
+  <div class="ip-bar" id="ipBar">
+    <span class="hint">Phone</span>
+    <span>Подключись с телефона:</span>
+    <span class="ip" id="ipText">Scanning...</span>
+  </div>
+
+  <!-- 3D CAMERA VIEW -->
+  <div class="card" style="margin-bottom:10px;padding:4px">
+    <div class="cam-wrap">
+      <canvas id="camCanvas"></canvas>
+      <div class="cam-controls" id="camControls">
+        <div class="ctrl-hint">WASD · Space</div>
+        <div class="dpad">
+          <div class="dpad-btn dpad-up" data-key="forward">▲</div>
+          <div class="dpad-btn dpad-left" data-key="left">◀</div>
+          <div class="dpad-btn dpad-right" data-key="right">▶</div>
+          <div class="dpad-btn dpad-down" data-key="back">▼</div>
+        </div>
+        <div class="act-btns">
+          <div class="act-btn jump-btn" data-key="jump">JUMP</div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;padding:4px 8px 0;font-size:10px;color:var(--text2)">
+      <span id="camPos">—</span>
+      <span id="camLook">—</span>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col"><div class="card">
+      <div class="card-title">Status</div>
+      <div class="s-grid" id="statusGrid"></div>
+    </div></div>
+    <div class="col"><div class="card">
+      <div class="card-title">Inventory</div>
+      <div class="inv" id="invList"><div class="inv-empty">Waiting...</div></div>
+    </div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:8px;padding:10px">
+    <div class="card-title danger">Auto Farm</div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+      <span id="farmStatus" class="farm-status idle">Idle</span>
+      <span style="font-size:11px;color:var(--text2)" id="farmTargets">Spider, Pig, Cow, Sheep, Chicken</span>
+    </div>
+    <div class="btns">
+      <button class="btn btn-farm" id="btnFarmStart" data-cmd="#фарми мобов">Start Farm</button>
+      <button class="btn btn-danger btn-sm" data-cmd="#стоп фарм">Stop</button>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="btn btn-grief" data-cmd="#нажми табличку MEGA GRIF" style="font-size:12px">НАЖАТЬ MEGA GRIF</button>
+    <button class="btn btn-grief" data-cmd="#мега гриф">MEGA GRIEF</button>
+    <button class="btn btn-grief" data-cmd="#напади на всех игроков">Grief All</button>
+    <button class="btn btn-danger" data-cmd="#стоп">STOP</button>
+    <button class="btn btn-success" data-cmd="#сруби дерево">Chop</button>
+    <button class="btn btn-info" data-cmd="#иди ко мне">Come</button>
+    <button class="btn btn-primary" data-cmd="#атакуй всех">KillAll</button>
+    <button class="btn btn-warning" data-cmd="#убери снег">Snow</button>
+    <button class="btn btn-purple" data-cmd="#инвентарь">Inv</button>
+    <button class="btn btn-dark" data-cmd="#статус">Status</button>
+    <button class="btn btn-info" data-cmd="#создай помощник">Helper</button>
+    <button class="btn btn-success" data-cmd="#клонируйся">Clones</button>
+    <button class="btn btn-dark" data-cmd="#что ты умеешь">Help</button>
+  </div>
+
+  <div class="btns" style="margin-bottom:8px">
+    <button class="btn btn-farm" data-cmd="#атакуй паука">Spider</button>
+    <button class="btn btn-farm" data-cmd="#атакуй зомби">Zombie</button>
+    <button class="btn btn-farm" data-cmd="#атакуй крипера">Creeper</button>
+    <button class="btn btn-success" data-cmd="#атакуй корову">Cow</button>
+    <button class="btn btn-success" data-cmd="#атакуй свинью">Pig</button>
+    <button class="btn btn-success" data-cmd="#атакуй курицу">Chicken</button>
+    <button class="btn btn-success" data-cmd="#атакуй овцу">Sheep</button>
+    <button class="btn btn-warning" data-cmd="#построй дом">Castle</button>
+    <button class="btn btn-warning" data-cmd="#сделай большой дом">Big</button>
+  </div>
+
+  <div class="inp-row">
+    <input id="cmdInput" placeholder='Команда: #атакуй %username% | #нажми табличку | #фарми мобов' autocomplete="off" enterkeyhint="send">
+    <button class="btn-send" id="btnCmd">SEND</button>
+  </div>
+  <div class="inp-row">
+    <input id="chatInput" placeholder="Сообщение в чат..." autocomplete="off" enterkeyhint="send">
+    <button class="btn-send" id="btnChat">CHAT</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Log</div>
+    <div class="log-box" id="logBox"><div class="log-l" style="color:rgba(255,255,255,.12)">Waiting...</div></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const urlParams = new URLSearchParams(window.location.search)
+const serverParam = urlParams.get('server')
+const proto = window.location.protocol === 'https:' ? 'https://' : 'http://'
+const api = serverParam ? proto + serverParam : ''
+if (serverParam) {
+  document.getElementById('ipBar').innerHTML = '<span class="hint">Server</span><span>Backend:</span><span class="ip">' + serverParam + '</span>'
+}
+const sse = api ? new EventSource(api + '/api/events') : null
+if (!api) { document.querySelector('.hero p').textContent = 'GitHub Pages — введи ?server=IP:PORT в URL' }
+const $ = id => document.getElementById(id)
+const dot = $('dot'), hpFill = $('hpFill'), foodFill = $('foodFill')
+const hpLabel = $('hpLabel'), foodLabel = $('foodLabel')
+const statusGrid = $('statusGrid'), invList = $('invList'), logBox = $('logBox')
+const canvas = $('camCanvas')
+
+let toastTimer = null
+function toast(msg) {
+  const el = $('toast'); el.textContent = msg; el.classList.add('show')
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2500)
+}
+function send(url, data) {
+  fetch(api + url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+    .then(r => r.ok && url === '/api/command' ? toast(data.command) : null)
+    .catch(() => toast('Connection error'))
+}
+
+function resizeCanvas() {
+  if (!threeReady) initThree()
+  if (!threeReady) return
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const w = canvas.clientWidth
+  const h = canvas.clientHeight
+  if (w === 0 || h === 0) return
+  canvas.width = w * dpr
+  canvas.height = h * dpr
+  renderer.setViewport(0, 0, canvas.width, canvas.height)
+  threeCamera.aspect = w / h
+  threeCamera.updateProjectionMatrix()
+  renderCamera()
+}
+window.addEventListener('resize', resizeCanvas)
+setTimeout(resizeCanvas, 50)
+
+const BLOCK_COLORS = {
+  'air': null, 'stone': '#808080', 'dirt': '#8B5E3C', 'grass_block': '#5B8C3E',
+  'oak_log': '#7A5B2E', 'oak_planks': '#B8944E', 'cobblestone': '#7A7A7A',
+  'bedrock': '#333', 'water': '#3B6BB0', 'flowing_water': '#3B6BB0',
+  'lava': '#CC4400', 'flowing_lava': '#CC4400', 'sand': '#E8D5A0',
+  'gravel': '#A0A0A0', 'oak_leaves': '#3B7A2E', 'spruce_leaves': '#2E5A1E',
+  'oak_door': '#8B6B3E', 'iron_door': '#B0B0B0', 'crafting_table': '#8B4513',
+  'furnace': '#8B4513', 'coal_ore': '#222', 'iron_ore': '#C8B0A0',
+  'gold_ore': '#FFD700', 'diamond_ore': '#4AE0E0', 'redstone_ore': '#CC0000',
+  'oak_stairs': '#B8944E', 'spruce_stairs': '#7A5B2E', 'torch': '#FFA500',
+  'glass': '#AADDFF', 'glass_pane': '#AADDFF', 'snow': '#F0F0FF',
+  'snow_block': '#F0F0FF', 'spruce_log': '#4A3B2E', 'birch_log': '#D4D0B0',
+  'water_bucket': '#3B6BB0', 'air': null,
+  'stone_bricks': '#888', 'stone_brick_slab': '#888', 'stone_brick_stairs': '#888',
+  'oak_fence': '#B8944E', 'iron_bars': '#B0B0B0', 'red_bed': '#CC3333',
+  'oak_sign': '#B8944E', 'oak_wall_sign': '#B8944E',
+  'brick': '#B06040', 'bricks': '#B06040',
+  'mossy_cobblestone': '#6A7A5A', 'obsidian': '#1A1A2E',
+  'end_stone': '#D4D46A', 'netherrack': '#6A2020',
+  'soul_sand': '#4A3B2E', 'soul_soil': '#3B2A1E',
+  'clay': '#B0B0D0', 'mud': '#3B2A1E',
+  'grass': '#5B8C3E', 'tall_grass': '#5B8C3E',
+  'dandelion': '#FFD700', 'poppy': '#CC0000',
+  'wheat': '#D4C040', 'carrots': '#FF6A00', 'potatoes': '#D4A040',
+  'pumpkin': '#E08020', 'melon': '#40B040',
+  'oak_sapling': '#3B7A2E', 'birch_sapling': '#D4D0B0',
+  'sugar_cane': '#5B8C3E', 'vine': '#3B7A2E',
+  'ladder': '#B8944E', 'rail': '#888',
+  'chest': '#8B4513', 'trapped_chest': '#6B3513',
+  'bed': '#CC3333',
+  'white_wool': '#F0F0F0', 'red_wool': '#CC3333',
+  'coarse_dirt': '#6B4E2E', 'podzol': '#4A3B2E',
+  'mycelium': '#6A4A6A', 'rooted_dirt': '#8B5E3C',
+  'granite': '#8B5E5E', 'diorite': '#C0C0C0', 'andesite': '#8B8B8B',
+  'deepslate': '#4A4A4A', 'tuff': '#6A6A5A', 'calcite': '#D0D0C0',
+  'dripstone_block': '#7A6A4A', 'smooth_stone': '#A0A0A0',
+  'sandstone': '#D4C06A', 'red_sandstone': '#B06030',
+  'coal_block': '#333', 'iron_block': '#C0C0C0', 'gold_block': '#FFD700',
+  'diamond_block': '#4AE0E0', 'emerald_block': '#40D040',
+  'lapis_block': '#2A2AC0', 'redstone_block': '#CC0000',
+  'copper_block': '#B06030', 'netherite_block': '#3B2A1E',
+  'bookshelf': '#8B6B3E', 'anvil': '#505050', 'grindstone': '#606060',
+  'campfire': '#E06020', 'enchanting_table': '#8B008B',
+  'flower_pot': '#B06040', 'spruce_sapling': '#2E5A1E',
+  'stone_pickaxe': '#808080', 'iron_pickaxe': '#C0C0C0',
+  'diamond_pickaxe': '#4AE0E0', 'stone_axe': '#808080',
+  'iron_axe': '#C0C0C0', 'diamond_axe': '#4AE0E0',
+  'stone_sword': '#808080', 'iron_sword': '#C0C0C0',
+  'diamond_sword': '#4AE0E0', 'bow': '#8B6B3E', 'arrow': '#8B4513',
+  'fishing_rod': '#6B4E2E', 'stick': '#C0A060', 'torch': '#FFA500',
+  'cooked_beef': '#8B3E2E', 'bread': '#D4A040', 'apple': '#CC0000',
+  'string': '#C0C0C0', 'feather': '#E0E0E0', 'bone': '#D4D0B0',
+  'rotten_flesh': '#4A6A2A', 'gunpowder': '#606060',
+  'spider_eye': '#CC0040', 'ender_pearl': '#40C040',
+  'blaze_rod': '#E08020', 'blaze_powder': '#E08020',
+  'ghast_tear': '#E0E0E0', 'magma_cream': '#E06020',
+  'wither_skeleton_skull': '#2A2A2A',
+  'note_block': '#8B6B3E', 'jukebox': '#6B4E2E',
+  'dispenser': '#808080', 'dropper': '#808080',
+  'piston': '#8B6B3E', 'sticky_piston': '#6A8B5E',
+  'tnt': '#CC4040', 'lever': '#808080', 'stone_button': '#808080',
+  'oak_button': '#B8944E', 'redstone_torch': '#CC0000',
+  'repeater': '#808080', 'comparator': '#808080',
+  'daylight_detector': '#C0C060',
+  'hopper': '#606060', 'minecart': '#C0C0C0', 'chest_minecart': '#8B4513',
+  'furnace_minecart': '#8B4513', 'tnt_minecart': '#CC4040',
+  'iron_helmet': '#C0C0C0', 'iron_chestplate': '#C0C0C0',
+  'iron_leggings': '#C0C0C0', 'iron_boots': '#C0C0C0',
+  'diamond_helmet': '#4AE0E0', 'diamond_chestplate': '#4AE0E0',
+  'diamond_leggings': '#4AE0E0', 'diamond_boots': '#4AE0E0',
+  'netherite_helmet': '#3B2A1E', 'netherite_chestplate': '#3B2A1E',
+  'netherite_leggings': '#3B2A1E', 'netherite_boots': '#3B2A1E',
+  'leather_helmet': '#8B5E3E', 'leather_chestplate': '#8B5E3E',
+  'leather_leggings': '#8B5E3E', 'leather_boots': '#8B5E3E',
+  'golden_helmet': '#FFD700', 'golden_chestplate': '#FFD700',
+  'golden_leggings': '#FFD700', 'golden_boots': '#FFD700',
+  'chainmail_helmet': '#A0A0A0', 'chainmail_chestplate': '#A0A0A0',
+  'chainmail_leggings': '#A0A0A0', 'chainmail_boots': '#A0A0A0',
+  'shield': '#8B6B3E', 'flint_and_steel': '#606060',
+  'shears': '#C0C0C0', 'compass': '#606060', 'clock': '#FFD700',
+  'map': '#D4D0B0', 'bucket': '#808080', 'lava_bucket': '#CC4400',
+  'water_bucket': '#3B6BB0', 'milk_bucket': '#E0E0E0',
+  'snow_layer': '#F0F0FF', 'prismarine': '#50B0B0',
+  'sea_lantern': '#D0E8E8', 'slime_block': '#60C060',
+  'honey_block': '#D08020', 'honeycomb_block': '#D08020',
+}
+function getBlockColor(name) {
+  if (!name) return '#666'
+  const key = name.toLowerCase()
+  if (BLOCK_COLORS[key]) return BLOCK_COLORS[key]
+  if (key.includes('log') || key.includes('_stem')) return '#7A5B2E'
+  if (key.includes('leaves')) return '#3B7A2E'
+  if (key.includes('planks')) return '#B8944E'
+  if (key.includes('wool')) return '#CCC'
+  if (key.includes('concrete')) return '#888'
+  if (key.includes('stained_glass')) return '#AADDFF'
+  if (key.includes('slab')) return '#888'
+  if (key.includes('stairs')) return '#888'
+  if (key.includes('wall_sign') || key.includes('sign')) return '#B8944E'
+  if (key.includes('_ore')) return '#666'
+  if (key.includes('deepslate')) return '#4A4A4A'
+  if (key.includes('_block')) return '#888'
+  if (key.includes('raw_')) return '#888'
+  if (key.includes('wool')) return '#CCC'
+  return '#666'
+}
+
+// THREE.js 3D Camera render
+let threeReady = false, scene, renderer, threeCamera, blockGroup
+let camData = { x:0, y:0, z:0, yaw:0, pitch:0, blocks:[] }
+
+function initThree() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const w = canvas.clientWidth
+  const h = canvas.clientHeight
+  if (w === 0 || h === 0) { setTimeout(initThree, 100); return }
+  canvas.width = w * dpr
+  canvas.height = h * dpr
+
+  scene = new THREE.Scene()
+  scene.background = new THREE.Color(0x1a1a2e)
+  scene.fog = new THREE.Fog(0x1a1a2e, 24, 32)
+
+  threeCamera = new THREE.PerspectiveCamera(80, w / h, 0.1, 40)
+
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false })
+  renderer.setViewport(0, 0, canvas.width, canvas.height)
+  renderer.shadowMap.enabled = true
+
+  const amb = new THREE.AmbientLight(0x556688, 0.45)
+  scene.add(amb)
+  const sun = new THREE.DirectionalLight(0xffeedd, 0.9)
+  sun.position.set(80, 150, 40)
+  scene.add(sun)
+  const fill = new THREE.DirectionalLight(0x8888ff, 0.35)
+  fill.position.set(-60, 80, -100)
+  scene.add(fill)
+
+  blockGroup = new THREE.Group()
+  scene.add(blockGroup)
+  threeReady = true
+}
+
+const boxGeo = new THREE.BoxGeometry(0.98, 0.98, 0.98)
+
+function renderCamera() {
+  if (!threeReady) { resizeCanvas(); if (!threeReady) return }
+  if (canvas.clientWidth === 0) return
+
+  threeCamera.position.set(camData.x, camData.y + 1.62, camData.z)
+  threeCamera.rotation.order = 'YXZ'
+  threeCamera.rotation.y = Math.PI - camData.yaw
+  threeCamera.rotation.x = camData.pitch
+
+  while (blockGroup.children.length) {
+    const c = blockGroup.children[0]
+    c.material.dispose()
+    blockGroup.remove(c)
+  }
+
+  const blocks = camData.blocks
+  for (const block of blocks) {
+    const dx = block.x - camData.x
+    const dy = block.y - camData.y
+    const dz = block.z - camData.z
+    if (dx*dx + dy*dy + dz*dz > 400) continue
+    const color = new THREE.Color(getBlockColor(block.name))
+    const mat = new THREE.MeshLambertMaterial({ color })
+    const mesh = new THREE.Mesh(boxGeo, mat)
+    mesh.position.set(block.x + 0.5, block.y + 0.5, block.z + 0.5)
+    blockGroup.add(mesh)
+  }
+
+  renderer.render(scene, threeCamera)
+}
+
+function updateCamView(d) {
+  const pos = d.position || '0 0 0'
+  const parts = pos.split(' ')
+  camData.x = parseFloat(parts[0]) || 0
+  camData.y = parseFloat(parts[1]) || 0
+  camData.z = parseFloat(parts[2]) || 0
+  camData.yaw = d.yaw || 0
+  camData.pitch = d.pitch || 0
+  camData.blocks = d.nearbyBlocks || []
+
+  $('camPos').textContent = `XYZ: ${pos}`
+  const yawDeg = Math.round((camData.yaw * 180 / Math.PI) % 360)
+  const pitchDeg = Math.round(camData.pitch * 180 / Math.PI)
+  const dirs = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE']
+  const dirIdx = Math.round(((yawDeg + 180) % 360) / 45) % 8
+  $('camLook').textContent = `Yaw: ${yawDeg}° Pitch: ${pitchDeg}° ${dirs[dirIdx] || ''}`
+
+  renderCamera()
+}
+
+// SSE
+if (sse) {
+  sse.onmessage = e => {
+    try { const d = JSON.parse(e.data); render(d); updateCamView(d) } catch (_) { }
+  }
+  sse.onerror = () => { dot.className = 'dot off' }
+} else {
+  dot.className = 'dot off'
+  showDemoBlocks()
+}
+
+function showDemoBlocks() {
+  camData.x = 0; camData.y = 4; camData.z = 0
+  camData.yaw = 0; camData.pitch = 0.1
+  camData.blocks = []
+  for (let x = -4; x <= 4; x++) {
+    for (let z = -4; z <= 4; z++) {
+      const y = 3
+      let name = 'grass_block'
+      if (y === 3 && x === 0 && z === 0) name = 'diamond_block'
+      else if (x === 0 && z === 0) name = 'bedrock'
+      else if (Math.random() > 0.7) name = 'cobblestone'
+      else if (Math.random() > 0.6) name = 'oak_log'
+      camData.blocks.push({ x, y, z, name })
+    }
+  }
+  for (let y = 4; y <= 7; y++) {
+    const trunk = [
+      { x: 1, y, z: 0, name: 'oak_log' },
+      { x: 0, y, z: 1, name: 'oak_log' },
+    ]
+    camData.blocks.push(...trunk)
+  }
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dz = -1; dz <= 1; dz++) {
+      camData.blocks.push({ x: dx, y: 8, z: dz, name: 'oak_leaves' })
+    }
+  }
+  camData.blocks.push({ x: 0, y: 9, z: 0, name: 'oak_leaves' })
+  $('camPos').textContent = 'XYZ: 0 4 0 (demo)'
+  $('camLook').textContent = 'GitHub Pages — Demo View'
+  renderCamera()
+  setTimeout(showDemoBlocks, 3000)
+}
+
+function render(d) {
+  const hp = d.health, maxHp = d.maxHealth, food = d.food
+  const hpPct = Math.min(100, Math.round((hp / Math.max(maxHp, 1)) * 100))
+  const foodPct = Math.min(100, Math.round((food / 20) * 100))
+
+  hpFill.style.width = hpPct + '%'
+  hpFill.className = 'bar-fill hp' + (hpPct > 60 ? '' : hpPct > 30 ? ' mid' : ' low')
+  hpLabel.textContent = hp + '/' + maxHp
+
+  foodFill.style.width = foodPct + '%'
+  foodFill.className = 'bar-fill food'
+  foodLabel.textContent = food + '/20'
+
+  const isFarming = d.farming || false
+  dot.className = 'dot ' + (isFarming ? 'farming' : d.connected ? 'on' : 'off')
+
+  const dim = (d.dimension || '').replace('minecraft:', '')
+  const mode = d.gamemode === 1 ? 'Creative' : d.gamemode === 0 ? 'Survival' : '?'
+  const upt = d.uptime >= 3600
+    ? Math.floor(d.uptime / 3600) + 'h ' + Math.floor((d.uptime % 3600) / 60) + 'm'
+    : Math.floor(d.uptime / 60) + 'm ' + (d.uptime % 60) + 's'
+
+  statusGrid.innerHTML =
+    '<span class="s-l">User</span><span class="s-v">' + d.username + '</span>' +
+    '<span class="s-l">Status</span><span class="s-v' + (d.busy ? ' busy' : '') + '">' + (d.connected ? 'ON ' : 'OFF ') + (isFarming ? 'FARMING' : d.busy ? 'Busy' : 'Free') + '</span>' +
+    '<span class="s-l">Pos</span><span class="s-v">' + d.position + '</span>' +
+    '<span class="s-l">World</span><span class="s-v' + (d.gamemode === 1 ? ' creative' : '') + '">' + dim + ' ' + mode + '</span>' +
+    '<span class="s-l">Helpers</span><span class="s-v">' + d.helpers + '</span>' +
+    '<span class="s-l">Uptime</span><span class="s-v">' + upt + '</span>'
+
+  const farmEl = $('farmStatus')
+  const btnFarm = $('btnFarmStart')
+  if (isFarming) {
+    farmEl.className = 'farm-status active'
+    farmEl.innerHTML = '<span class="spinner"></span>Farming...'
+    btnFarm.textContent = 'Restart Farm'
+  } else {
+    farmEl.className = 'farm-status idle'
+    farmEl.textContent = 'Idle'
+    btnFarm.textContent = 'Start Farm'
+  }
+
+  if (!d.inventory || d.inventory.length === 0) {
+    invList.innerHTML = '<div class="inv-empty">Empty</div>'
+  } else {
+    const grouped = {}
+    for (const item of d.inventory) { grouped[item.name] = (grouped[item.name] || 0) + item.count }
+    invList.innerHTML = Object.entries(grouped).map(([n, c]) =>
+      '<div class="inv-i"><span class="name">' + esc(n) + '</span><span class="count">x' + c + '</span></div>'
+    ).join('')
+  }
+}
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML }
+
+async function fetchLogs() {
+  try {
+    const r = await fetch(api + '/api/logs')
+    const logs = await r.json()
+    if (logs && logs.length) {
+      logBox.innerHTML = logs.map(l => '<div class="log-l">' + esc(l) + '</div>').join('')
+      logBox.scrollTop = logBox.scrollHeight
+    }
+  } catch (_) { }
+}
+setInterval(fetchLogs, 2000)
+fetchLogs()
+
+;(async () => {
+  try {
+    const loc = window.location
+    const ipEl = $('ipText')
+    if (loc.hostname !== 'localhost' && loc.hostname !== '127.0.0.1') {
+      ipEl.textContent = loc.hostname + ':' + loc.port
+    } else {
+      const c = new (window.RTCPeerConnection || window.webkitRTCPeerConnection)({ iceServers: [] })
+      c.createDataChannel('')
+      c.onicecandidate = e => {
+        if (e.candidate) {
+          const ip = e.candidate.candidate.match(/(\d+\.\d+\.\d+\.\d+)/)
+          if (ip && !ip[1].startsWith('127.')) { ipEl.textContent = ip[1] + ':' + loc.port; c.close() }
+        }
+      }
+      c.createOffer().then(o => c.setLocalDescription(o)).catch(() => {})
+      setTimeout(() => { if (ipEl.textContent === 'Scanning...') ipEl.textContent = loc.hostname + ':' + loc.port }, 3000)
+    }
+  } catch (_) { }
+})()
+
+document.querySelectorAll('.btn[data-cmd]').forEach(btn => {
+  btn.addEventListener('click', () => send('/api/command', { command: btn.dataset.cmd }))
+})
+function setupInput(inputId, btnId) {
+  const input = $(inputId), btn = $(btnId)
+  btn.addEventListener('click', () => {
+    if (input.value.trim()) {
+      send(inputId === 'cmdInput' ? '/api/command' : '/api/chat',
+          inputId === 'cmdInput' ? { command: input.value.trim() } : { message: input.value.trim() })
+      input.value = ''
+    }
+  })
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') btn.click() })
+}
+setupInput('cmdInput', 'btnCmd')
+setupInput('chatInput', 'btnChat')
+
+// Movement controls
+function moveCtrl(key, pressed) {
+  if (pressed) send('/api/move', { control: key, state: true })
+  else send('/api/move', { control: key, state: false })
+}
+
+const moveKeys = { 'w':'forward','a':'left','s':'back','d':'right','arrowup':'forward','arrowleft':'left','arrowdown':'back','arrowright':'right',' ':'jump','shift':'sneak' }
+document.addEventListener('keydown', e => {
+  const k = moveKeys[e.key.toLowerCase()]
+  if (k) { e.preventDefault(); moveCtrl(k, true) }
+})
+document.addEventListener('keyup', e => {
+  const k = moveKeys[e.key.toLowerCase()]
+  if (k) { e.preventDefault(); moveCtrl(k, false) }
+})
+
+document.querySelectorAll('.dpad-btn, .act-btn').forEach(el => {
+  const key = el.dataset.key
+  const start = (e) => { e.preventDefault(); el.classList.add('pressed'); moveCtrl(key, true) }
+  const end = (e) => { e.preventDefault(); el.classList.remove('pressed'); moveCtrl(key, false) }
+  el.addEventListener('mousedown', start)
+  el.addEventListener('mouseup', end)
+  el.addEventListener('mouseleave', end)
+  el.addEventListener('touchstart', start, { passive: false })
+  el.addEventListener('touchend', end, { passive: false })
+  el.addEventListener('touchcancel', end, { passive: false })
+})
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    send('/api/move', { control: 'stop', state: false })
+  }
+})
+</script>
+</body>
+</html>
